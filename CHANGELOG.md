@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Version 1.x speaks SendKuy API v1.
 
+## [1.0.1] - 2026-11-04
+
+### Changed
+
+- An invalid or revoked key, a key without `account:read`, or SendKuy being unreachable at start-up no longer stops the server. It starts, lists every tool, and answers each call with the reason, so MCP clients show the problem instead of a server that failed to launch.
+
 ## [1.0.0] - 2026-10-29
 
 ### Added

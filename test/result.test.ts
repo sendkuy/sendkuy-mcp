@@ -1,7 +1,7 @@
 import { SendKuy } from 'sendkuy';
 import { describe, expect, test } from 'vitest';
 import type { CallToolResult } from '@modelcontextprotocol/server';
-import { keylessError, toolError } from '../src/tools/result';
+import { toolError, unusableError } from '../src/tools/result';
 import { apiError, fakeFetch, json, noSleep } from './support';
 
 async function caught(reply: Response): Promise<unknown> {
@@ -84,12 +84,14 @@ describe('toolError with a dedupe_key', () => {
   });
 });
 
-describe('keylessError', () => {
-  test('tells the agent to set SENDKUY_API_KEY and where to get one', () => {
-    const result = keylessError();
+describe('unusableError', () => {
+  test('answers with the start-up code and message as a tool error', () => {
+    const result = unusableError('invalid_api_key', 'SendKuy API key is invalid or revoked.');
 
     expect(result.isError).toBe(true);
-    expect(JSON.stringify(result.content)).toContain('SENDKUY_API_KEY');
-    expect(JSON.stringify(result.content)).toContain('https://app.sendkuy.com/user/api');
+    expect(body(result)).toEqual({
+      code: 'invalid_api_key',
+      message: 'SendKuy API key is invalid or revoked.',
+    });
   });
 });

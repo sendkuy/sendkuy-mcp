@@ -7,26 +7,43 @@ import {
 } from 'sendkuy';
 import { API_KEY_PAGE } from './tools/result';
 
-export type Access = { mode: 'keyless' } | { mode: 'key'; client: SendKuy; scopes: string[] };
+export type Access =
+  | { mode: 'key'; client: SendKuy; scopes: string[] }
+  | { mode: 'unusable'; code: string; message: string };
 
-export class StartupError extends Error {}
-
-function reason(error: unknown): string {
+function unusable(error: unknown): Access {
   if (error instanceof AuthenticationError) {
-    return `SendKuy API key is invalid or revoked. Create one at ${API_KEY_PAGE}`;
+    return {
+      mode: 'unusable',
+      code: 'invalid_api_key',
+      message: `SendKuy API key is invalid or revoked. Create one at ${API_KEY_PAGE}, set it as SENDKUY_API_KEY and restart the MCP client.`,
+    };
   }
 
   if (error instanceof AuthorizationError && error.code === 'insufficient_scope') {
-    return `This key needs the account:read scope. Edit it at ${API_KEY_PAGE}`;
+    return {
+      mode: 'unusable',
+      code: 'insufficient_scope',
+      message: `This key needs the account:read scope. Edit it at ${API_KEY_PAGE} and restart the MCP client.`,
+    };
   }
 
-  const message = error instanceof Error ? error.message : String(error);
+  const detail = (error instanceof Error ? error.message : String(error)).replace(/\.$/, '');
   const requestId =
     error instanceof SendKuyError && error.requestId ? ` (request ${error.requestId})` : '';
-
   const refused = error instanceof SendKuyError && error.status >= 400 && error.status < 500;
 
-  return `${refused ? 'SendKuy refused the key' : 'Could not reach SendKuy'}: ${message}${requestId}`;
+  return refused
+    ? {
+        mode: 'unusable',
+        code: error.code ?? 'key_refused',
+        message: `SendKuy refused the key: ${detail}${requestId}. Fix the key at ${API_KEY_PAGE} and restart the MCP client.`,
+      }
+    : {
+        mode: 'unusable',
+        code: 'api_unreachable',
+        message: `The server could not read the key at start-up: ${detail}${requestId}. Restart the MCP client to try again.`,
+      };
 }
 
 export async function resolveAccess(
@@ -35,16 +52,22 @@ export async function resolveAccess(
 ): Promise<Access> {
   const key = env.SENDKUY_API_KEY?.trim();
 
-  if (!key) return { mode: 'keyless' };
+  if (!key) {
+    return {
+      mode: 'unusable',
+      code: 'missing_api_key',
+      message: `SENDKUY_API_KEY is not set. Create a key at ${API_KEY_PAGE}, set it in this MCP server's environment and restart the MCP client.`,
+    };
+  }
 
   const baseUrl = env.SENDKUY_BASE_URL?.trim();
-  const client = new SendKuy(key, { ...(baseUrl ? { baseUrl } : {}), ...options });
 
   try {
+    const client = new SendKuy(key, { ...(baseUrl ? { baseUrl } : {}), ...options });
     const account = await client.account.get();
 
     return { mode: 'key', client, scopes: [...account.scopes] };
   } catch (error) {
-    throw new StartupError(reason(error));
+    return unusable(error);
   }
 }

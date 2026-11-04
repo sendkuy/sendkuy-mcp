@@ -49,9 +49,6 @@ export function toolError(error: unknown, deduped = false): CallToolResult {
   });
 }
 
-export function keylessError(): CallToolResult {
-  return failure({
-    code: 'missing_api_key',
-    message: `Set SENDKUY_API_KEY in this MCP server's environment and restart the client. Create a key at ${API_KEY_PAGE}`,
-  });
+export function unusableError(code: string, message: string): CallToolResult {
+  return failure({ code, message });
 }
