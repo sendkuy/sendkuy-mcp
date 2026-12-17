@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Version 1.x speaks SendKuy API v1.
 
+## [1.0.2] - 2026-12-17
+
+### Changed
+
+- `sendkuy_send_message` now says that `template_id` cannot be combined with `media`, and that a template whose header is an image, video or document takes it in `template_parameters.header`. SendKuy refuses the combination instead of dropping the media.
+
 ## [1.0.1] - 2026-11-04
 
 ### Changed

@@ -5,12 +5,12 @@
   "description": "Send WhatsApp, SMS and email, verify OTP codes and run campaigns with SendKuy.",
   "websiteUrl": "https://docs.sendkuy.com/mcp",
   "repository": { "url": "https://github.com/sendkuy/sendkuy-mcp", "source": "github" },
-  "version": "1.0.1",
+  "version": "1.0.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@sendkuy/mcp",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "transport": { "type": "stdio" },
       "environmentVariables": [
         {

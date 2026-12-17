@@ -5185,15 +5185,15 @@
           },
           "template_id": {
             "type": "string",
-            "description": "WhatsApp only."
+            "description": "WhatsApp only. Cannot be combined with `media`: a template carries its\nmedia in `template_parameters.header`.\n"
           },
           "template_parameters": {
             "type": "object",
-            "description": "WhatsApp only."
+            "description": "WhatsApp only. A template whose header is an image, video or document\ntakes it here, as `header: {\"type\": \"image\", \"link\": \"https://…\"}`.\n"
           },
           "media": {
             "type": "object",
-            "description": "WhatsApp only. One attachment, fetched from a URL you host.",
+            "description": "WhatsApp only. One attachment, fetched from a URL you host. Refused\ntogether with `template_id`.\n",
             "required": [
               "url",
               "type"
@@ -5386,6 +5386,7 @@
                 },
                 "media": {
                   "type": "object",
+                  "description": "WhatsApp only. Same rules as `media` on `POST /messages`.",
                   "required": [
                     "url",
                     "type"

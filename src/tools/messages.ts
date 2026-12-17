@@ -53,11 +53,15 @@ export const sendMessage = defineTool({
     template_id: z
       .string()
       .optional()
-      .describe('WhatsApp only. A template id from sendkuy_list_templates.'),
+      .describe(
+        'WhatsApp only. A template id from sendkuy_list_templates. Cannot be combined with media.'
+      ),
     template_parameters: z
       .record(z.string(), z.unknown())
       .optional()
-      .describe('WhatsApp only. Values for the template variables.'),
+      .describe(
+        'WhatsApp only. Values for the template variables. A template whose header is an image, video or document takes it here, as header: {"type": "image", "link": "https://..."}.'
+      ),
     media: media.optional(),
     attachments: z
       .array(z.object({ url: z.url(), filename: z.string().max(255).optional() }))
