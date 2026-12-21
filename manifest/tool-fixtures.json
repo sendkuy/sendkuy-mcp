@@ -1,0 +1,1928 @@
+{
+  "cases": [
+    {
+      "tool": "sendkuy_get_account",
+      "name": "merges the account and its usage",
+      "input": {},
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "account",
+                "id": "usr_9cBe3A1H-SLhW5fONWZ32wb-IIio5Ts3",
+                "type": "user",
+                "name": "x",
+                "email": "x",
+                "plan": {
+                  "name": "Pro",
+                  "expires_at": "2027-01-01T00:00:00+07:00"
+                },
+                "credits": {
+                  "whatsapp": 30,
+                  "sms": 10,
+                  "email": 20
+                },
+                "rate_limit": 0,
+                "scopes": ["account:read", "messages:write"]
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/account/usage",
+            "query": {},
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "account_usage",
+                "id": "x",
+                "type": "user",
+                "period": {
+                  "start": "2026-12-01T00:00:00+07:00",
+                  "end": "2027-01-01T00:00:00+07:00"
+                },
+                "usage": {
+                  "whatsapp": 3,
+                  "sms": 1,
+                  "email": 0
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "name": "x",
+          "email": "x",
+          "type": "user",
+          "plan": {
+            "name": "Pro",
+            "expires_at": "2027-01-01T00:00:00+07:00"
+          },
+          "credits": {
+            "sms": 10,
+            "email": 20,
+            "whatsapp": 30
+          },
+          "rate_limit": 0,
+          "scopes": ["account:read", "messages:write"],
+          "usage": {
+            "period": {
+              "start": "2026-12-01T00:00:00+07:00",
+              "end": "2027-01-01T00:00:00+07:00"
+            },
+            "sent": {
+              "sms": 1,
+              "email": 0,
+              "whatsapp": 3
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_send_message",
+      "name": "dedupe_key becomes the Idempotency-Key",
+      "input": {
+        "channel": "whatsapp",
+        "to": ["+6281234567890"],
+        "body": "Checkout API is down",
+        "dedupe_key": "incident-4821"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/messages",
+            "query": {},
+            "body": {
+              "channel": "whatsapp",
+              "to": ["+6281234567890"],
+              "body": "Checkout API is down"
+            },
+            "idempotency_key": "mcp:sendkuy_send_message:incident-4821"
+          },
+          "response": {
+            "status": 201,
+            "body": {
+              "data": [
+                {
+                  "object": "message",
+                  "id": "msg_1",
+                  "channel": "email",
+                  "status": "sent",
+                  "to": "+6281234567890",
+                  "body": "x",
+                  "subject": "x",
+                  "contact_id": "con_9cBe3A1H-SLhW5fONWZ32wb-IIio5Ts3",
+                  "campaign_id": "x",
+                  "scheduled_at": "x",
+                  "sent_at": "x",
+                  "delivered_at": "x",
+                  "read_at": "x",
+                  "error": "x",
+                  "created_at": "x",
+                  "updated_at": "x"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "count": 1,
+          "by_status": {
+            "sent": 1
+          },
+          "messages": [
+            {
+              "id": "msg_1",
+              "channel": "email",
+              "status": "sent",
+              "to": "+6281234567890",
+              "subject": "x",
+              "campaign_id": "x",
+              "error": "x",
+              "scheduled_at": "x",
+              "sent_at": "x",
+              "delivered_at": "x",
+              "read_at": "x",
+              "created_at": "x"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_send_message",
+      "name": "a key without the scope is refused",
+      "input": {
+        "channel": "whatsapp",
+        "to": ["+6281234567890"],
+        "body": "Hi"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/messages",
+            "query": {},
+            "body": {
+              "channel": "whatsapp",
+              "to": ["+6281234567890"],
+              "body": "Hi"
+            },
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 403,
+            "body": {
+              "error": {
+                "type": "invalid_request_error",
+                "code": "insufficient_scope",
+                "message": "This API key is missing the \"messages:write\" scope.",
+                "param": null,
+                "doc_url": "https://docs.sendkuy.com/errors#insufficient_scope"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": true,
+        "code": "insufficient_scope"
+      }
+    },
+    {
+      "tool": "sendkuy_send_batch",
+      "name": "counts accepted and failed rows",
+      "input": {
+        "messages": [
+          {
+            "channel": "whatsapp",
+            "to": "+6281234567890",
+            "body": "Order 1 shipped"
+          },
+          {
+            "channel": "email",
+            "to": "not-an-email",
+            "body": "Order 2 shipped",
+            "subject": "Shipped"
+          }
+        ]
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/messages/batch",
+            "query": {},
+            "body": {
+              "messages": [
+                {
+                  "channel": "whatsapp",
+                  "to": "+6281234567890",
+                  "body": "Order 1 shipped"
+                },
+                {
+                  "channel": "email",
+                  "to": "not-an-email",
+                  "body": "Order 2 shipped",
+                  "subject": "Shipped"
+                }
+              ]
+            },
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": [
+                {
+                  "index": 0,
+                  "id": "msg_1",
+                  "error": null
+                },
+                {
+                  "index": 1,
+                  "id": null,
+                  "error": {
+                    "type": "authentication_error",
+                    "code": "validation_failed",
+                    "message": "x",
+                    "param": "to"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "accepted": 1,
+          "failed": 1,
+          "ids": ["msg_1", null],
+          "failures": [
+            {
+              "index": 1,
+              "error": {
+                "code": "validation_failed",
+                "message": "x",
+                "param": "to"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_get_messages",
+      "name": "a missing id is reported in place",
+      "input": {
+        "ids": ["msg_1", "msg_2"]
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/messages/msg_1",
+            "query": {},
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "message",
+                "id": "msg_1",
+                "channel": "email",
+                "status": "sent",
+                "to": "+6281234567890",
+                "body": "x",
+                "subject": "x",
+                "contact_id": "con_9cBe3A1H-SLhW5fONWZ32wb-IIio5Ts3",
+                "campaign_id": "x",
+                "scheduled_at": "x",
+                "sent_at": "x",
+                "delivered_at": "x",
+                "read_at": "x",
+                "error": "x",
+                "created_at": "x",
+                "updated_at": "x"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/messages/msg_2",
+            "query": {},
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 404,
+            "body": {
+              "error": {
+                "type": "invalid_request_error",
+                "code": "resource_not_found",
+                "message": "No message matches msg_2.",
+                "param": null,
+                "doc_url": "https://docs.sendkuy.com/errors#resource_not_found"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "messages": [
+            {
+              "id": "msg_1",
+              "message": {
+                "id": "msg_1",
+                "channel": "email",
+                "status": "sent",
+                "to": "+6281234567890",
+                "subject": "x",
+                "campaign_id": "x",
+                "error": "x",
+                "scheduled_at": "x",
+                "sent_at": "x",
+                "delivered_at": "x",
+                "read_at": "x",
+                "created_at": "x"
+              },
+              "error": null
+            },
+            {
+              "id": "msg_2",
+              "message": null,
+              "error": {
+                "code": "resource_not_found",
+                "message": "No message matches msg_2."
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_list_messages",
+      "name": "filters by channel",
+      "input": {
+        "channel": "whatsapp"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/messages",
+            "query": {
+              "channel": "whatsapp",
+              "limit": "20"
+            },
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": [
+                {
+                  "object": "message",
+                  "id": "msg_1",
+                  "channel": "email",
+                  "status": "sent",
+                  "to": "+6281234567890",
+                  "body": "x",
+                  "subject": "x",
+                  "contact_id": "con_9cBe3A1H-SLhW5fONWZ32wb-IIio5Ts3",
+                  "campaign_id": "x",
+                  "scheduled_at": "x",
+                  "sent_at": "x",
+                  "delivered_at": "x",
+                  "read_at": "x",
+                  "error": "x",
+                  "created_at": "x",
+                  "updated_at": "x"
+                }
+              ],
+              "meta": {
+                "has_more": true,
+                "next_cursor": "msg_1"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "messages": [
+            {
+              "id": "msg_1",
+              "channel": "email",
+              "status": "sent",
+              "to": "+6281234567890",
+              "subject": "x",
+              "campaign_id": "x",
+              "error": "x",
+              "scheduled_at": "x",
+              "sent_at": "x",
+              "delivered_at": "x",
+              "read_at": "x",
+              "created_at": "x"
+            }
+          ],
+          "has_more": true,
+          "next_cursor": "msg_1"
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_cancel_message",
+      "name": "cancels a queued message",
+      "input": {
+        "id": "msg_1"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/messages/msg_1/cancel",
+            "query": {},
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "message",
+                "id": "msg_1",
+                "channel": "email",
+                "status": "cancelled",
+                "to": "+6281234567890",
+                "body": "x",
+                "subject": "x",
+                "contact_id": "con_9cBe3A1H-SLhW5fONWZ32wb-IIio5Ts3",
+                "campaign_id": "x",
+                "scheduled_at": "x",
+                "sent_at": "x",
+                "delivered_at": "x",
+                "read_at": "x",
+                "error": "x",
+                "created_at": "x",
+                "updated_at": "x"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "message": {
+            "id": "msg_1",
+            "channel": "email",
+            "status": "cancelled",
+            "to": "+6281234567890",
+            "subject": "x",
+            "campaign_id": "x",
+            "error": "x",
+            "scheduled_at": "x",
+            "sent_at": "x",
+            "delivered_at": "x",
+            "read_at": "x",
+            "created_at": "x"
+          }
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_send_verification",
+      "name": "starts a verification",
+      "input": {
+        "to": "+6281234567890",
+        "channels": ["whatsapp", "sms"]
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/verifications",
+            "query": {},
+            "body": {
+              "to": "+6281234567890",
+              "channels": ["whatsapp", "sms"]
+            },
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 201,
+            "body": {
+              "data": {
+                "object": "verification",
+                "id": "vrf_1",
+                "to": "+6281234567890",
+                "email": "x",
+                "channels": [],
+                "channel": "x",
+                "status": "pending",
+                "attempts": [],
+                "checks_remaining": 0,
+                "expires_at": "x",
+                "approved_at": "x",
+                "created_at": "x"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "verification": {
+            "id": "vrf_1",
+            "status": "pending",
+            "channel": "x",
+            "channels": [],
+            "to": "+6281234567890",
+            "email": "x",
+            "checks_remaining": 0,
+            "expires_at": "x",
+            "approved_at": "x"
+          }
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_check_verification",
+      "name": "checks a code",
+      "input": {
+        "id": "vrf_1",
+        "code": "482913"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/verifications/vrf_1/check",
+            "query": {},
+            "body": {
+              "code": "482913"
+            },
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "verification",
+                "id": "vrf_1",
+                "to": "+6281234567890",
+                "email": "x",
+                "channels": [],
+                "channel": "x",
+                "status": "approved",
+                "attempts": [],
+                "checks_remaining": 0,
+                "expires_at": "x",
+                "approved_at": "x",
+                "created_at": "x"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "verification": {
+            "id": "vrf_1",
+            "status": "approved",
+            "channel": "x",
+            "channels": [],
+            "to": "+6281234567890",
+            "email": "x",
+            "checks_remaining": 0,
+            "expires_at": "x",
+            "approved_at": "x"
+          }
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_check_whatsapp_numbers",
+      "name": "checks numbers",
+      "input": {
+        "numbers": ["+6281234567890"]
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/whatsapp/numbers/check",
+            "query": {},
+            "body": {
+              "numbers": ["+6281234567890"]
+            },
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": [
+                {
+                  "number": "+6281234567890",
+                  "registered": false,
+                  "checked_at": "x"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "numbers": [
+            {
+              "number": "+6281234567890",
+              "registered": false,
+              "checked_at": "x"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_find_contacts",
+      "name": "finds a contact by phone",
+      "input": {
+        "phone": "+6281234567890"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/contacts/lookup",
+            "query": {
+              "phone": "+6281234567890"
+            },
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "contact",
+                "id": "con_1",
+                "group_ids": [],
+                "external_id": "crm-1042",
+                "first_name": "x",
+                "last_name": "x",
+                "whatsapp": "+6281234567890",
+                "email": "x",
+                "sms": "+6281234567890",
+                "attributes": {},
+                "status": "active",
+                "created_at": "x",
+                "updated_at": "x"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "contact": {
+            "id": "con_1",
+            "external_id": "crm-1042",
+            "first_name": "x",
+            "last_name": "x",
+            "whatsapp": "+6281234567890",
+            "sms": "+6281234567890",
+            "email": "x",
+            "group_ids": [],
+            "status": "active",
+            "attributes": {}
+          }
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_find_contacts",
+      "name": "missing contact becomes null",
+      "input": {
+        "phone": "+6281234567899"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/contacts/lookup",
+            "query": {
+              "phone": "+6281234567899"
+            },
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 404,
+            "body": {
+              "error": {
+                "type": "invalid_request_error",
+                "code": "resource_not_found",
+                "message": "No contact matches.",
+                "param": null,
+                "doc_url": "https://docs.sendkuy.com/errors#resource_not_found"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "contact": null
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_list_templates",
+      "name": "lists templates",
+      "input": {},
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/templates",
+            "query": {
+              "limit": "20"
+            },
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": [
+                {
+                  "object": "template",
+                  "id": "tpl_1",
+                  "channel": "email",
+                  "name": "x",
+                  "subject": "x",
+                  "body": "x",
+                  "status": "active",
+                  "read_only": false,
+                  "created_at": "x",
+                  "updated_at": "x"
+                }
+              ],
+              "meta": {
+                "has_more": false,
+                "next_cursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "templates": [
+            {
+              "id": "tpl_1",
+              "channel": "email",
+              "name": "x",
+              "subject": "x",
+              "body": "x",
+              "status": "active"
+            }
+          ],
+          "has_more": false,
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_list_groups",
+      "name": "lists groups",
+      "input": {
+        "limit": 5
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/groups",
+            "query": {
+              "limit": "5"
+            },
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": [
+                {
+                  "object": "group",
+                  "id": "grp_1",
+                  "name": "VIP customers",
+                  "contact_count": 12,
+                  "status": "active",
+                  "created_at": "x",
+                  "updated_at": "x"
+                }
+              ],
+              "meta": {
+                "has_more": false,
+                "next_cursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "groups": [
+            {
+              "id": "grp_1",
+              "name": "VIP customers",
+              "contact_count": 12,
+              "status": "active"
+            }
+          ],
+          "has_more": false,
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_list_campaigns",
+      "name": "lists campaigns",
+      "input": {},
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/campaigns",
+            "query": {
+              "limit": "20"
+            },
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": [
+                {
+                  "object": "campaign",
+                  "id": "cmp_1",
+                  "name": "x",
+                  "description": "x",
+                  "status": "draft",
+                  "type": "instant",
+                  "channels": [],
+                  "group_id": "x",
+                  "total_contacts": 0,
+                  "processed_contacts": 0,
+                  "scheduled_at": "x",
+                  "started_at": "x",
+                  "completed_at": "x",
+                  "recurrence": {
+                    "unit": "day",
+                    "interval": 0,
+                    "until": "x"
+                  },
+                  "next_run_at": "x",
+                  "current_run": 0,
+                  "paused_reason": "credits",
+                  "created_at": "x",
+                  "updated_at": "x",
+                  "stats": {
+                    "total": 0,
+                    "pending": 0,
+                    "queued": 0,
+                    "processing": 0,
+                    "sent": 0,
+                    "delivered": 0,
+                    "failed": 0,
+                    "opened": 0,
+                    "clicked": 0,
+                    "replied": 0,
+                    "bounced": 0,
+                    "unsubscribed": 0,
+                    "by_channel": {}
+                  }
+                }
+              ],
+              "meta": {
+                "has_more": false,
+                "next_cursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "campaigns": [
+            {
+              "id": "cmp_1",
+              "name": "x",
+              "status": "draft",
+              "type": "instant",
+              "channels": [],
+              "group_id": "x",
+              "total_contacts": 0,
+              "processed_contacts": 0,
+              "scheduled_at": "x",
+              "started_at": "x",
+              "completed_at": "x",
+              "next_run_at": "x",
+              "paused_reason": "credits"
+            }
+          ],
+          "has_more": false,
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_start_campaign",
+      "name": "starts a campaign",
+      "input": {
+        "id": "cmp_1"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/campaigns/cmp_1/start",
+            "query": {},
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "campaign",
+                "id": "cmp_1",
+                "name": "x",
+                "description": "x",
+                "status": "draft",
+                "type": "instant",
+                "channels": [],
+                "group_id": "x",
+                "total_contacts": 0,
+                "processed_contacts": 0,
+                "scheduled_at": "x",
+                "started_at": "x",
+                "completed_at": "x",
+                "recurrence": {
+                  "unit": "day",
+                  "interval": 0,
+                  "until": "x"
+                },
+                "next_run_at": "x",
+                "current_run": 0,
+                "paused_reason": "credits",
+                "created_at": "x",
+                "updated_at": "x",
+                "stats": {
+                  "total": 0,
+                  "pending": 0,
+                  "queued": 0,
+                  "processing": 0,
+                  "sent": 0,
+                  "delivered": 0,
+                  "failed": 0,
+                  "opened": 0,
+                  "clicked": 0,
+                  "replied": 0,
+                  "bounced": 0,
+                  "unsubscribed": 0,
+                  "by_channel": {}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "campaign": {
+            "id": "cmp_1",
+            "name": "x",
+            "status": "draft",
+            "type": "instant",
+            "channels": [],
+            "group_id": "x",
+            "total_contacts": 0,
+            "processed_contacts": 0,
+            "scheduled_at": "x",
+            "started_at": "x",
+            "completed_at": "x",
+            "next_run_at": "x",
+            "paused_reason": "credits"
+          }
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_get_campaign",
+      "name": "reads a campaign with stats",
+      "input": {
+        "id": "cmp_1"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/campaigns/cmp_1",
+            "query": {},
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "campaign",
+                "id": "cmp_1",
+                "name": "x",
+                "description": "x",
+                "status": "draft",
+                "type": "instant",
+                "channels": [],
+                "group_id": "x",
+                "total_contacts": 0,
+                "processed_contacts": 0,
+                "scheduled_at": "x",
+                "started_at": "x",
+                "completed_at": "x",
+                "recurrence": {
+                  "unit": "day",
+                  "interval": 0,
+                  "until": "x"
+                },
+                "next_run_at": "x",
+                "current_run": 0,
+                "paused_reason": "credits",
+                "created_at": "x",
+                "updated_at": "x",
+                "stats": {
+                  "total": 0,
+                  "pending": 0,
+                  "queued": 0,
+                  "processing": 0,
+                  "sent": 0,
+                  "delivered": 0,
+                  "failed": 0,
+                  "opened": 0,
+                  "clicked": 0,
+                  "replied": 0,
+                  "bounced": 0,
+                  "unsubscribed": 0,
+                  "by_channel": {}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "campaign": {
+            "id": "cmp_1",
+            "name": "x",
+            "status": "draft",
+            "type": "instant",
+            "channels": [],
+            "group_id": "x",
+            "total_contacts": 0,
+            "processed_contacts": 0,
+            "scheduled_at": "x",
+            "started_at": "x",
+            "completed_at": "x",
+            "next_run_at": "x",
+            "paused_reason": "credits"
+          },
+          "stats": {
+            "total": 0,
+            "pending": 0,
+            "queued": 0,
+            "processing": 0,
+            "sent": 0,
+            "delivered": 0,
+            "failed": 0,
+            "opened": 0,
+            "clicked": 0,
+            "replied": 0,
+            "bounced": 0,
+            "unsubscribed": 0,
+            "by_channel": {}
+          }
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_control_campaign",
+      "name": "pauses a campaign",
+      "input": {
+        "id": "cmp_1",
+        "action": "pause"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/campaigns/cmp_1/pause",
+            "query": {},
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "campaign",
+                "id": "cmp_1",
+                "name": "x",
+                "description": "x",
+                "status": "draft",
+                "type": "instant",
+                "channels": [],
+                "group_id": "x",
+                "total_contacts": 0,
+                "processed_contacts": 0,
+                "scheduled_at": "x",
+                "started_at": "x",
+                "completed_at": "x",
+                "recurrence": {
+                  "unit": "day",
+                  "interval": 0,
+                  "until": "x"
+                },
+                "next_run_at": "x",
+                "current_run": 0,
+                "paused_reason": "credits",
+                "created_at": "x",
+                "updated_at": "x",
+                "stats": {
+                  "total": 0,
+                  "pending": 0,
+                  "queued": 0,
+                  "processing": 0,
+                  "sent": 0,
+                  "delivered": 0,
+                  "failed": 0,
+                  "opened": 0,
+                  "clicked": 0,
+                  "replied": 0,
+                  "bounced": 0,
+                  "unsubscribed": 0,
+                  "by_channel": {}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "campaign": {
+            "id": "cmp_1",
+            "name": "x",
+            "status": "draft",
+            "type": "instant",
+            "channels": [],
+            "group_id": "x",
+            "total_contacts": 0,
+            "processed_contacts": 0,
+            "scheduled_at": "x",
+            "started_at": "x",
+            "completed_at": "x",
+            "next_run_at": "x",
+            "paused_reason": "credits"
+          }
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_list_webhook_deliveries",
+      "name": "lists every webhook and its deliveries",
+      "input": {},
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/webhooks",
+            "query": {
+              "limit": "5"
+            },
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": [
+                {
+                  "object": "webhook",
+                  "id": "whk_1",
+                  "url": "x",
+                  "events": [],
+                  "status": "active",
+                  "secret_preview": "x",
+                  "consecutive_failures": 0,
+                  "last_failure_at": "x",
+                  "disabled_at": "x",
+                  "created_at": "x",
+                  "updated_at": "x",
+                  "secret": "x"
+                }
+              ],
+              "meta": {
+                "has_more": false,
+                "next_cursor": null
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/webhooks/whk_1/deliveries",
+            "query": {
+              "limit": "10"
+            },
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": [
+                {
+                  "object": "webhook_delivery",
+                  "id": "whd_1",
+                  "event": "x",
+                  "attempt": 0,
+                  "status_code": 0,
+                  "error": "x",
+                  "response_excerpt": "x",
+                  "delivered_at": "x",
+                  "next_retry_at": "x",
+                  "created_at": "x"
+                }
+              ],
+              "meta": {
+                "has_more": false,
+                "next_cursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "webhooks": [
+            {
+              "id": "whk_1",
+              "url": "x",
+              "status": "active",
+              "events": [],
+              "consecutive_failures": 0,
+              "last_failure_at": "x",
+              "disabled_at": "x",
+              "deliveries": [
+                {
+                  "id": "whd_1",
+                  "event": "x",
+                  "attempt": 0,
+                  "status_code": 0,
+                  "error": "x",
+                  "response_excerpt": "x",
+                  "delivered_at": "x",
+                  "next_retry_at": "x",
+                  "created_at": "x"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_list_webhook_deliveries",
+      "name": "reads one webhook by id",
+      "input": {
+        "webhook_id": "whk_1"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/webhooks/whk_1",
+            "query": {},
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "webhook",
+                "id": "whk_1",
+                "url": "x",
+                "events": [],
+                "status": "active",
+                "secret_preview": "x",
+                "consecutive_failures": 0,
+                "last_failure_at": "x",
+                "disabled_at": "x",
+                "created_at": "x",
+                "updated_at": "x",
+                "secret": "x"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/webhooks/whk_1/deliveries",
+            "query": {
+              "limit": "10"
+            },
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": [
+                {
+                  "object": "webhook_delivery",
+                  "id": "whd_1",
+                  "event": "x",
+                  "attempt": 0,
+                  "status_code": 0,
+                  "error": "x",
+                  "response_excerpt": "x",
+                  "delivered_at": "x",
+                  "next_retry_at": "x",
+                  "created_at": "x"
+                }
+              ],
+              "meta": {
+                "has_more": false,
+                "next_cursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "webhooks": [
+            {
+              "id": "whk_1",
+              "url": "x",
+              "status": "active",
+              "events": [],
+              "consecutive_failures": 0,
+              "last_failure_at": "x",
+              "disabled_at": "x",
+              "deliveries": [
+                {
+                  "id": "whd_1",
+                  "event": "x",
+                  "attempt": 0,
+                  "status_code": 0,
+                  "error": "x",
+                  "response_excerpt": "x",
+                  "delivered_at": "x",
+                  "next_retry_at": "x",
+                  "created_at": "x"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_list_conversations",
+      "name": "lists inbox conversations",
+      "input": {},
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/conversations",
+            "query": {
+              "limit": "20"
+            },
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": [
+                {
+                  "object": "conversation",
+                  "id": "cnv_1",
+                  "channel": "x",
+                  "status": "x",
+                  "address": "+6281234567890",
+                  "contact_id": "x",
+                  "unread_count": 2,
+                  "last_message_at": "x",
+                  "created_at": "x",
+                  "updated_at": "x"
+                }
+              ],
+              "meta": {
+                "has_more": true,
+                "next_cursor": "cnv_1"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "conversations": [
+            {
+              "id": "cnv_1",
+              "channel": "x",
+              "status": "x",
+              "address": "+6281234567890",
+              "contact_id": "x",
+              "unread_count": 2,
+              "last_message_at": "x"
+            }
+          ],
+          "has_more": true,
+          "next_cursor": "cnv_1"
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_get_conversation",
+      "name": "reads a conversation and its latest messages",
+      "input": {
+        "id": "cnv_1",
+        "limit": 10
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/conversations/cnv_1",
+            "query": {},
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "conversation",
+                "id": "cnv_1",
+                "channel": "x",
+                "status": "x",
+                "address": "+6281234567890",
+                "contact_id": "x",
+                "unread_count": 2,
+                "last_message_at": "x",
+                "created_at": "x",
+                "updated_at": "x"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/conversations/cnv_1/messages",
+            "query": {
+              "limit": "10"
+            },
+            "body": null,
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": [
+                {
+                  "object": "conversation_message",
+                  "id": "cms_1",
+                  "conversation_id": "cnv_1",
+                  "body": "Harga paket Pro berapa?",
+                  "created_at": "x",
+                  "updated_at": "x"
+                }
+              ],
+              "meta": {
+                "has_more": false,
+                "next_cursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "conversation": {
+            "id": "cnv_1",
+            "channel": "x",
+            "status": "x",
+            "address": "+6281234567890",
+            "contact_id": "x",
+            "unread_count": 2,
+            "last_message_at": "x"
+          },
+          "messages": [
+            {
+              "id": "cms_1",
+              "body": "Harga paket Pro berapa?",
+              "created_at": "x"
+            }
+          ],
+          "has_more": false,
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_reply_conversation",
+      "name": "replies with a dedupe_key",
+      "input": {
+        "id": "cnv_1",
+        "body": "Paket Pro Rp99.000 per bulan.",
+        "dedupe_key": "cnv_1-price"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/conversations/cnv_1/reply",
+            "query": {},
+            "body": {
+              "body": "Paket Pro Rp99.000 per bulan."
+            },
+            "idempotency_key": "mcp:sendkuy_reply_conversation:cnv_1-price"
+          },
+          "response": {
+            "status": 201,
+            "body": {
+              "data": {
+                "object": "conversation_message",
+                "id": "cms_1",
+                "conversation_id": "cnv_1",
+                "body": "Harga paket Pro berapa?",
+                "created_at": "x",
+                "updated_at": "x"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "message": {
+            "id": "cms_1",
+            "body": "Harga paket Pro berapa?",
+            "created_at": "x"
+          }
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_reply_conversation",
+      "name": "a reply without credit is refused",
+      "input": {
+        "id": "cnv_1",
+        "body": "Halo"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/conversations/cnv_1/reply",
+            "query": {},
+            "body": {
+              "body": "Halo"
+            },
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 402,
+            "body": {
+              "error": {
+                "type": "invalid_request_error",
+                "code": "insufficient_credits",
+                "message": "Not enough WhatsApp credit.",
+                "param": null,
+                "doc_url": "https://docs.sendkuy.com/errors#insufficient_credits"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": true,
+        "code": "insufficient_credits"
+      }
+    },
+    {
+      "tool": "sendkuy_create_contact",
+      "name": "saves a contact",
+      "input": {
+        "first_name": "Budi",
+        "whatsapp": "+6281234567890",
+        "on_existing": "fill_empty"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/contacts",
+            "query": {},
+            "body": {
+              "first_name": "Budi",
+              "whatsapp": "+6281234567890",
+              "on_existing": "fill_empty"
+            },
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 201,
+            "body": {
+              "data": {
+                "object": "contact",
+                "id": "con_1",
+                "group_ids": [],
+                "external_id": "crm-1042",
+                "first_name": "x",
+                "last_name": "x",
+                "whatsapp": "+6281234567890",
+                "email": "x",
+                "sms": "+6281234567890",
+                "attributes": {},
+                "status": "active",
+                "created_at": "x",
+                "updated_at": "x"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "contact": {
+            "id": "con_1",
+            "external_id": "crm-1042",
+            "first_name": "x",
+            "last_name": "x",
+            "whatsapp": "+6281234567890",
+            "sms": "+6281234567890",
+            "email": "x",
+            "group_ids": [],
+            "status": "active",
+            "attributes": {}
+          }
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_create_contact",
+      "name": "a malformed number is refused",
+      "input": {
+        "first_name": "Budi",
+        "whatsapp": "0812"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/contacts",
+            "query": {},
+            "body": {
+              "first_name": "Budi",
+              "whatsapp": "0812"
+            },
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 422,
+            "body": {
+              "error": {
+                "type": "invalid_request_error",
+                "code": "validation_failed",
+                "message": "The whatsapp number is not valid.",
+                "param": "whatsapp",
+                "doc_url": "https://docs.sendkuy.com/errors#validation_failed"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": true,
+        "code": "validation_failed"
+      }
+    },
+    {
+      "tool": "sendkuy_update_contact",
+      "name": "changes only the fields passed",
+      "input": {
+        "id": "con_1",
+        "last_name": "Santoso"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/contacts/con_1",
+            "query": {},
+            "body": {
+              "last_name": "Santoso"
+            },
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "contact",
+                "id": "con_1",
+                "group_ids": [],
+                "external_id": "crm-1042",
+                "first_name": "x",
+                "last_name": "x",
+                "whatsapp": "+6281234567890",
+                "email": "x",
+                "sms": "+6281234567890",
+                "attributes": {},
+                "status": "active",
+                "created_at": "x",
+                "updated_at": "x"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "contact": {
+            "id": "con_1",
+            "external_id": "crm-1042",
+            "first_name": "x",
+            "last_name": "x",
+            "whatsapp": "+6281234567890",
+            "sms": "+6281234567890",
+            "email": "x",
+            "group_ids": [],
+            "status": "active",
+            "attributes": {}
+          }
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_create_group",
+      "name": "creates a group",
+      "input": {
+        "name": "VIP customers"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/groups",
+            "query": {},
+            "body": {
+              "name": "VIP customers"
+            },
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 201,
+            "body": {
+              "data": {
+                "object": "group",
+                "id": "grp_1",
+                "name": "VIP customers",
+                "contact_count": 12,
+                "status": "active",
+                "created_at": "x",
+                "updated_at": "x"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "group": {
+            "id": "grp_1",
+            "name": "VIP customers",
+            "contact_count": 12,
+            "status": "active"
+          }
+        }
+      }
+    },
+    {
+      "tool": "sendkuy_add_to_group",
+      "name": "adds contacts to a group",
+      "input": {
+        "id": "grp_1",
+        "contacts": ["con_1", "con_2"]
+      },
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/groups/grp_1/contacts",
+            "query": {},
+            "body": {
+              "contacts": ["con_1", "con_2"]
+            },
+            "idempotency_key": null
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "object": "group_membership",
+                "id": "grp_1",
+                "added": 2
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "isError": false,
+        "structuredContent": {
+          "group_id": "grp_1",
+          "added": 2
+        }
+      }
+    }
+  ]
+}

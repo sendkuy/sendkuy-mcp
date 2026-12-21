@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Version 1.x speaks SendKuy API v1.
 
+## [1.1.0] - 2026-12-21
+
+### Added
+
+- Seven tools for running a business from an AI app: `sendkuy_list_conversations`, `sendkuy_get_conversation` and `sendkuy_reply_conversation` for the inbox, `sendkuy_create_contact` and `sendkuy_update_contact` for contacts, and `sendkuy_create_group` and `sendkuy_add_to_group` for groups. None of them deletes anything.
+- `manifest/tools.json` and `manifest/tool-fixtures.json`: every tool's definition and recorded behaviour, shared with the hosted server at `https://mcp.sendkuy.com` so both answer the same way.
+- `server.json` lists the hosted server under `remotes`.
+
+### Changed
+
+- Tools that send, cancel or start something (`sendkuy_send_message`, `sendkuy_send_batch`, `sendkuy_cancel_message`, `sendkuy_send_verification`, `sendkuy_check_verification`, `sendkuy_start_campaign`, `sendkuy_control_campaign`) are now marked `destructiveHint: true`. MCP clients that honour the hint ask for confirmation before calling them.
+
 ## [1.0.2] - 2026-12-17
 
 ### Changed

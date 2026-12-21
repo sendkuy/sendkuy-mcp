@@ -1,7 +1,8 @@
 import { getAccount } from './account';
 import { controlCampaign, getCampaign, listCampaigns, startCampaign } from './campaigns';
-import { findContacts } from './contacts';
-import { listGroups } from './groups';
+import { createContact, findContacts, updateContact } from './contacts';
+import { getConversation, listConversations, replyConversation } from './conversations';
+import { addToGroup, createGroup, listGroups } from './groups';
 import { cancelMessage, getMessages, listMessages, sendBatch, sendMessage } from './messages';
 import { checkWhatsappNumbers } from './numbers';
 import { listTemplates } from './templates';
@@ -27,4 +28,11 @@ export const ALL_TOOLS: readonly ToolDef[] = [
   getCampaign,
   controlCampaign,
   listWebhookDeliveries,
+  listConversations,
+  getConversation,
+  replyConversation,
+  createContact,
+  updateContact,
+  createGroup,
+  addToGroup,
 ];

@@ -3,7 +3,7 @@
   "manifest_version": "0.4",
   "name": "sendkuy",
   "display_name": "SendKuy",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Send WhatsApp, SMS and email, verify OTP codes and run campaigns with SendKuy.",
   "long_description": "Let Claude send WhatsApp, SMS and email through your SendKuy account: alerts, daily summaries, order notifications and OTP codes, plus campaigns you prepared in the SendKuy dashboard. Tools follow the scopes of your API key, so a read-only key never sees a tool that sends.",
   "author": { "name": "SendKuy", "url": "https://sendkuy.com" },

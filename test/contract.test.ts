@@ -29,11 +29,11 @@ for (const methods of Object.values(spec.paths)) {
 }
 
 describe('tools against the API contract', () => {
-  test('there are 17 tools with unique sendkuy_ names', () => {
+  test('there are 24 tools with unique sendkuy_ names', () => {
     const names = ALL_TOOLS.map((tool) => tool.name);
 
-    expect(names).toHaveLength(17);
-    expect(new Set(names).size).toBe(17);
+    expect(names).toHaveLength(24);
+    expect(new Set(names).size).toBe(24);
     for (const name of names) expect(name).toMatch(/^sendkuy_[a-z_]+$/);
   });
 
@@ -51,6 +51,14 @@ describe('tools against the API contract', () => {
       );
 
       expect([...tool.scopes].sort(), tool.name).toEqual([...needed].sort());
+    }
+  });
+
+  test('every tool is either read-only or destructive', () => {
+    for (const tool of ALL_TOOLS) {
+      expect(tool.annotations.readOnlyHint !== tool.annotations.destructiveHint, tool.name).toBe(
+        true
+      );
     }
   });
 
