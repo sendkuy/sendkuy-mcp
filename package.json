@@ -1,6 +1,6 @@
 {
   "name": "@sendkuy/mcp",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "MCP server for SendKuy: let AI assistants and agents send WhatsApp, SMS and email, verify OTP codes and run campaigns.",
   "mcpName": "com.sendkuy/mcp",
   "keywords": [

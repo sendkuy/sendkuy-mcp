@@ -29,6 +29,6 @@ describe('visibleTools', () => {
   });
 
   test('without a key every tool is listed', () => {
-    expect(visibleTools(ALL_TOOLS, null)).toHaveLength(17);
+    expect(visibleTools(ALL_TOOLS, null)).toHaveLength(24);
   });
 });

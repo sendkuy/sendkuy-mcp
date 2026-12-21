@@ -1,0 +1,2478 @@
+{
+  "version": "1.1.0",
+  "tools": [
+    {
+      "name": "sendkuy_get_account",
+      "title": "Get SendKuy account",
+      "description": "Read the SendKuy account behind this API key: plan, remaining credits per channel (WhatsApp, SMS, email), messages used this billing period, the rate limit, and the scopes this key holds. Check credits before a large send. plan, credits and usage are null for SendKuy staff keys.",
+      "scopes": ["account:read"],
+      "annotations": {
+        "title": "Get SendKuy account",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {}
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "expires_at": {
+                    "type": ["string", "null"]
+                  }
+                },
+                "required": ["name", "expires_at"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credits": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "sms": {
+                    "type": "number"
+                  },
+                  "email": {
+                    "type": "number"
+                  },
+                  "whatsapp": {
+                    "type": "number"
+                  }
+                },
+                "required": ["sms", "email", "whatsapp"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rate_limit": {
+            "type": "number"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "period": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "start": {
+                            "type": ["string", "null"]
+                          },
+                          "end": {
+                            "type": ["string", "null"]
+                          }
+                        },
+                        "required": ["start", "end"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sent": {
+                    "type": "object",
+                    "properties": {
+                      "sms": {
+                        "type": "number"
+                      },
+                      "email": {
+                        "type": "number"
+                      },
+                      "whatsapp": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["sms", "email", "whatsapp"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["period", "sent"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["name", "email", "type", "plan", "credits", "rate_limit", "scopes", "usage"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_send_message",
+      "title": "Send a message",
+      "description": "Send one message body to 1 to 100 recipients on one channel: WhatsApp, SMS or email. Use it for an alert, a summary or a one-off notification where everyone gets the same text. To reach a saved contact group, put its grp_ id in to. When each recipient needs different content (a summary per branch, a notification per order) use sendkuy_send_batch. A campaign prepared in the SendKuy dashboard is started with sendkuy_start_campaign and can be paused or cancelled midway. Phone numbers must be E.164 with the leading + (for example +6281234567890). This really sends and spends SendKuy credit. A recipient on the suppression list or who unsubscribed still gets a message id and fails later; read the final status with sendkuy_get_messages. One recipient is sent while you wait; several are queued and sent in the background, paced per number. Pass dedupe_key so a retried step does not send twice. The answer counts every message per status and lists the first 20; read the rest with sendkuy_list_messages.",
+      "scopes": ["messages:write"],
+      "annotations": {
+        "title": "Send a message",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": ["whatsapp", "sms", "email"]
+          },
+          "to": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recipients: E.164 phone numbers (or email addresses on email), contact ids (con_...) from sendkuy_find_contacts, or group ids (grp_...) from sendkuy_list_groups. A group sends to every member."
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The text. HTML is allowed on email."
+          },
+          "subject": {
+            "description": "Required on email, refused on other channels.",
+            "type": "string",
+            "maxLength": 255
+          },
+          "template_id": {
+            "description": "WhatsApp only. A template id from sendkuy_list_templates. Cannot be combined with media.",
+            "type": "string"
+          },
+          "template_parameters": {
+            "description": "WhatsApp only. Values for the template variables. A template whose header is an image, video or document takes it here, as header: {\"type\": \"image\", \"link\": \"https://...\"}.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "media": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "type": {
+                "type": "string",
+                "enum": ["image", "video", "audio", "document"]
+              },
+              "filename": {
+                "type": "string",
+                "maxLength": 255
+              }
+            },
+            "required": ["url", "type"],
+            "description": "WhatsApp only. One attachment, fetched from a URL you host."
+          },
+          "attachments": {
+            "description": "Email only, at most ten files fetched from URLs you host.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "filename": {
+                  "type": "string",
+                  "maxLength": 255
+                }
+              },
+              "required": ["url"]
+            }
+          },
+          "gateway_id": {
+            "description": "Optional sender. Leave it out and SendKuy picks a live sender on the channel and moves to the next one if it fails.",
+            "type": "string"
+          },
+          "schedule_at": {
+            "description": "Send later instead of now, as ISO 8601 with a time zone offset, for example 2026-11-01T09:00:00+07:00.",
+            "type": "string"
+          },
+          "dedupe_key": {
+            "description": "A key derived from the event this call reports, such as \"order-1234-shipped\" or \"daily-revenue-2026-10-29\". Calling again with the same key and the same input returns the first answer instead of sending twice. The same key with different input is refused with idempotency_key_reused, so keep changing values such as the time out of a deduplicated message. A refusal (for example insufficient_credits or a bad number) is remembered under the key too: after fixing it, retry with a new key. Keys are remembered for about 24 hours.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": ["channel", "to", "body"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "by_status": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "channel": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": ["string", "null"]
+                },
+                "subject": {
+                  "type": ["string", "null"]
+                },
+                "campaign_id": {
+                  "type": ["string", "null"]
+                },
+                "error": {
+                  "type": ["string", "null"]
+                },
+                "scheduled_at": {
+                  "type": ["string", "null"]
+                },
+                "sent_at": {
+                  "type": ["string", "null"]
+                },
+                "delivered_at": {
+                  "type": ["string", "null"]
+                },
+                "read_at": {
+                  "type": ["string", "null"]
+                },
+                "created_at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "channel",
+                "status",
+                "to",
+                "subject",
+                "campaign_id",
+                "error",
+                "scheduled_at",
+                "sent_at",
+                "delivered_at",
+                "read_at",
+                "created_at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": ["count", "by_status", "messages", "truncated"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_send_batch",
+      "title": "Send a batch of messages",
+      "description": "Send up to 500 independent messages in one call, each with its own channel, recipient and body. Use it when the content differs per recipient: a revenue summary per branch, a notification per order, a reminder per invoice. Every row is answered on its own: one bad number or a channel out of credit fails that row only, and the rest still go out. The answer lists the message id of every row in input order (null where the row failed) and each failed row with its error. Messages are queued and sent in the background, paced per number. This really sends and spends SendKuy credit. A recipient on the suppression list or who unsubscribed still gets a message id and fails later; read the final status with sendkuy_get_messages. Pass dedupe_key so a retried step does not send the batch twice.",
+      "scopes": ["messages:write"],
+      "annotations": {
+        "title": "Send a batch of messages",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "messages": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "channel": {
+                  "type": "string",
+                  "enum": ["whatsapp", "sms", "email"]
+                },
+                "to": {
+                  "type": "string",
+                  "description": "One recipient: an E.164 phone number, or an email address on email."
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "subject": {
+                  "description": "Required on email.",
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "gateway_id": {
+                  "description": "Optional sender. Leave it out and SendKuy picks a live sender on the channel and moves to the next one if it fails.",
+                  "type": "string"
+                },
+                "schedule_at": {
+                  "description": "Send later instead of now, as ISO 8601 with a time zone offset, for example 2026-11-01T09:00:00+07:00.",
+                  "type": "string"
+                },
+                "media": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": ["image", "video", "audio", "document"]
+                    },
+                    "filename": {
+                      "type": "string",
+                      "maxLength": 255
+                    }
+                  },
+                  "required": ["url", "type"],
+                  "description": "WhatsApp only. One attachment, fetched from a URL you host."
+                }
+              },
+              "required": ["channel", "to", "body"]
+            }
+          },
+          "dedupe_key": {
+            "description": "A key derived from the event this call reports, such as \"order-1234-shipped\" or \"daily-revenue-2026-10-29\". Calling again with the same key and the same input returns the first answer instead of sending twice. The same key with different input is refused with idempotency_key_reused, so keep changing values such as the time out of a deduplicated message. A refusal (for example insufficient_credits or a bad number) is remembered under the key too: after fixing it, retry with a new key. Keys are remembered for about 24 hours.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": ["messages"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": ["string", "null"]
+            }
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "number"
+                },
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "param": {
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": ["code", "message"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["index", "error"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["accepted", "failed", "ids", "failures"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_get_messages",
+      "title": "Get message status",
+      "description": "Read the current status of 1 to 20 messages by id (msg_...): queued, scheduled, sending, sent, delivered, read, failed, cancelled and so on, with the error when one failed. Use it after a send to confirm delivery, or to find out why a message failed.",
+      "scopes": ["messages:read"],
+      "annotations": {
+        "title": "Get message status",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "ids": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["ids"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "message": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "channel": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": ["string", "null"]
+                        },
+                        "subject": {
+                          "type": ["string", "null"]
+                        },
+                        "campaign_id": {
+                          "type": ["string", "null"]
+                        },
+                        "error": {
+                          "type": ["string", "null"]
+                        },
+                        "scheduled_at": {
+                          "type": ["string", "null"]
+                        },
+                        "sent_at": {
+                          "type": ["string", "null"]
+                        },
+                        "delivered_at": {
+                          "type": ["string", "null"]
+                        },
+                        "read_at": {
+                          "type": ["string", "null"]
+                        },
+                        "created_at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "channel",
+                        "status",
+                        "to",
+                        "subject",
+                        "campaign_id",
+                        "error",
+                        "scheduled_at",
+                        "sent_at",
+                        "delivered_at",
+                        "read_at",
+                        "created_at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "error": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "param": {
+                          "type": ["string", "null"]
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["id", "message", "error"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["messages"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_list_messages",
+      "title": "List recent messages",
+      "description": "List recent messages, newest first, filtered by channel, status and creation time. Use it to answer \"which WhatsApp messages failed in the last hour?\" while debugging an integration. To check specific messages, use sendkuy_get_messages.",
+      "scopes": ["messages:read"],
+      "annotations": {
+        "title": "List recent messages",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": ["whatsapp", "sms", "email"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "scheduled",
+              "sending",
+              "sent",
+              "delivered",
+              "read",
+              "opened",
+              "clicked",
+              "replied",
+              "bounced",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "created_after": {
+            "description": "ISO 8601 time with offset.",
+            "type": "string"
+          },
+          "created_before": {
+            "description": "ISO 8601 time with offset.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "description": "How many to return, 1 to 100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "description": "next_cursor from the previous page, to read the next one.",
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "channel": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": ["string", "null"]
+                },
+                "subject": {
+                  "type": ["string", "null"]
+                },
+                "campaign_id": {
+                  "type": ["string", "null"]
+                },
+                "error": {
+                  "type": ["string", "null"]
+                },
+                "scheduled_at": {
+                  "type": ["string", "null"]
+                },
+                "sent_at": {
+                  "type": ["string", "null"]
+                },
+                "delivered_at": {
+                  "type": ["string", "null"]
+                },
+                "read_at": {
+                  "type": ["string", "null"]
+                },
+                "created_at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "channel",
+                "status",
+                "to",
+                "subject",
+                "campaign_id",
+                "error",
+                "scheduled_at",
+                "sent_at",
+                "delivered_at",
+                "read_at",
+                "created_at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["messages", "has_more", "next_cursor"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_cancel_message",
+      "title": "Cancel a message",
+      "description": "Cancel a message that has not been sent yet, such as a scheduled one or one still queued in a batch. A message already handed to the provider cannot be called back.",
+      "scopes": ["messages:write"],
+      "annotations": {
+        "title": "Cancel a message",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The message id, msg_..."
+          }
+        },
+        "required": ["id"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "channel": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "to": {
+                "type": ["string", "null"]
+              },
+              "subject": {
+                "type": ["string", "null"]
+              },
+              "campaign_id": {
+                "type": ["string", "null"]
+              },
+              "error": {
+                "type": ["string", "null"]
+              },
+              "scheduled_at": {
+                "type": ["string", "null"]
+              },
+              "sent_at": {
+                "type": ["string", "null"]
+              },
+              "delivered_at": {
+                "type": ["string", "null"]
+              },
+              "read_at": {
+                "type": ["string", "null"]
+              },
+              "created_at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "channel",
+              "status",
+              "to",
+              "subject",
+              "campaign_id",
+              "error",
+              "scheduled_at",
+              "sent_at",
+              "delivered_at",
+              "read_at",
+              "created_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["message"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_send_verification",
+      "title": "Send an OTP code",
+      "description": "Send a one-time code to a phone number or email address and get a verification id (vrf_...). SendKuy generates the code, sends it, and falls back through the channels you list in order. Check what the user typed with sendkuy_check_verification. This really sends and spends SendKuy credit. Pass dedupe_key so a retried step does not send a second code.",
+      "scopes": ["verifications:write"],
+      "annotations": {
+        "title": "Send an OTP code",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "to": {
+            "description": "E.164 phone number with the leading +, for WhatsApp and SMS.",
+            "type": "string"
+          },
+          "email": {
+            "description": "Email address, for the email channel.",
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "channels": {
+            "description": "Channels to try, in order.",
+            "minItems": 1,
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["whatsapp", "sms", "email"]
+            }
+          },
+          "code_length": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 8
+          },
+          "ttl": {
+            "description": "Seconds the code stays valid.",
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 1800
+          },
+          "brand": {
+            "description": "Name shown in the message.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "locale": {
+            "type": "string",
+            "enum": ["id", "en"]
+          },
+          "dedupe_key": {
+            "description": "A key derived from the event this call reports, such as \"order-1234-shipped\" or \"daily-revenue-2026-10-29\". Calling again with the same key and the same input returns the first answer instead of sending twice. The same key with different input is refused with idempotency_key_reused, so keep changing values such as the time out of a deduplicated message. A refusal (for example insufficient_credits or a bad number) is remembered under the key too: after fixing it, retry with a new key. Keys are remembered for about 24 hours.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "verification": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "channel": {
+                "type": ["string", "null"]
+              },
+              "channels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "to": {
+                "type": ["string", "null"]
+              },
+              "email": {
+                "type": ["string", "null"]
+              },
+              "checks_remaining": {
+                "type": "number"
+              },
+              "expires_at": {
+                "type": "string"
+              },
+              "approved_at": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "channel",
+              "channels",
+              "to",
+              "email",
+              "checks_remaining",
+              "expires_at",
+              "approved_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["verification"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_check_verification",
+      "title": "Check an OTP code",
+      "description": "Check the code a user typed against a verification from sendkuy_send_verification. status approved means the code was right. A wrong code answers verification_code_invalid and uses up one of checks_remaining.",
+      "scopes": ["verifications:write"],
+      "annotations": {
+        "title": "Check an OTP code",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The verification id, vrf_..."
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{4,8}$"
+          }
+        },
+        "required": ["id", "code"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "verification": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "channel": {
+                "type": ["string", "null"]
+              },
+              "channels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "to": {
+                "type": ["string", "null"]
+              },
+              "email": {
+                "type": ["string", "null"]
+              },
+              "checks_remaining": {
+                "type": "number"
+              },
+              "expires_at": {
+                "type": "string"
+              },
+              "approved_at": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "channel",
+              "channels",
+              "to",
+              "email",
+              "checks_remaining",
+              "expires_at",
+              "approved_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["verification"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_check_whatsapp_numbers",
+      "title": "Check WhatsApp numbers",
+      "description": "Check whether up to 50 phone numbers are registered on WhatsApp before you send to them. Numbers must be E.164 with the leading +; a local number without the country code comes back registered: null. Limited to 10 calls a minute per key.",
+      "scopes": ["numbers:read"],
+      "annotations": {
+        "title": "Check WhatsApp numbers",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "numbers": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 32
+            }
+          },
+          "gateway_id": {
+            "description": "Optional sender. Leave it out and SendKuy picks a live sender on the channel and moves to the next one if it fails.",
+            "type": "string"
+          }
+        },
+        "required": ["numbers"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "numbers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "string"
+                },
+                "registered": {
+                  "type": ["boolean", "null"]
+                },
+                "checked_at": {
+                  "type": ["string", "null"]
+                }
+              },
+              "required": ["number", "registered", "checked_at"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["numbers"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_find_contacts",
+      "title": "Find a contact",
+      "description": "Find one saved contact by phone number (E.164) or by external_id, the id your own system gave the customer. Returns contact: null when nobody matches. Use the contact id (con_...) as a recipient in sendkuy_send_message.",
+      "scopes": ["contacts:read"],
+      "annotations": {
+        "title": "Find a contact",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "phone": {
+            "description": "E.164 phone number with the leading +.",
+            "type": "string"
+          },
+          "external_id": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "contact": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "external_id": {
+                    "type": ["string", "null"]
+                  },
+                  "first_name": {
+                    "type": ["string", "null"]
+                  },
+                  "last_name": {
+                    "type": ["string", "null"]
+                  },
+                  "whatsapp": {
+                    "type": ["string", "null"]
+                  },
+                  "sms": {
+                    "type": ["string", "null"]
+                  },
+                  "email": {
+                    "type": ["string", "null"]
+                  },
+                  "group_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "attributes": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "id",
+                  "external_id",
+                  "first_name",
+                  "last_name",
+                  "whatsapp",
+                  "sms",
+                  "email",
+                  "group_ids",
+                  "status",
+                  "attributes"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["contact"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_list_templates",
+      "title": "List message templates",
+      "description": "List the message templates saved in SendKuy, with their channel, subject and body. Variables in a body are written as placeholders the template fills in. Pass a WhatsApp template id as template_id to sendkuy_send_message.",
+      "scopes": ["templates:read"],
+      "annotations": {
+        "title": "List message templates",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "limit": {
+            "default": 20,
+            "description": "How many to return, 1 to 100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "description": "next_cursor from the previous page, to read the next one.",
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "templates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "channel": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": ["string", "null"]
+                },
+                "body": {
+                  "type": ["string", "null"]
+                },
+                "status": {
+                  "type": ["string", "null"]
+                }
+              },
+              "required": ["id", "channel", "name", "subject", "body", "status"],
+              "additionalProperties": false
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["templates", "has_more", "next_cursor"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_list_groups",
+      "title": "List contact groups",
+      "description": "List the contact groups in SendKuy with how many contacts each holds. Put a group id (grp_...) in the to field of sendkuy_send_message to send to every member; check contact_count first, because every member is charged.",
+      "scopes": ["groups:read"],
+      "annotations": {
+        "title": "List contact groups",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "limit": {
+            "default": 20,
+            "description": "How many to return, 1 to 100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "description": "next_cursor from the previous page, to read the next one.",
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "contact_count": {
+                  "type": "number"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "name", "contact_count", "status"],
+              "additionalProperties": false
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["groups", "has_more", "next_cursor"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_list_campaigns",
+      "title": "List campaigns",
+      "description": "List campaigns, newest first, with their status and audience size (total_contacts). Campaign content is written in the SendKuy dashboard; a draft found here is ready to run with sendkuy_start_campaign.",
+      "scopes": ["campaigns:read"],
+      "annotations": {
+        "title": "List campaigns",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "limit": {
+            "default": 20,
+            "description": "How many to return, 1 to 100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "description": "next_cursor from the previous page, to read the next one.",
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "channels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "group_id": {
+                  "type": ["string", "null"]
+                },
+                "total_contacts": {
+                  "type": "number"
+                },
+                "processed_contacts": {
+                  "type": "number"
+                },
+                "scheduled_at": {
+                  "type": ["string", "null"]
+                },
+                "started_at": {
+                  "type": ["string", "null"]
+                },
+                "completed_at": {
+                  "type": ["string", "null"]
+                },
+                "next_run_at": {
+                  "type": ["string", "null"]
+                },
+                "paused_reason": {
+                  "type": ["string", "null"]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "status",
+                "type",
+                "channels",
+                "group_id",
+                "total_contacts",
+                "processed_contacts",
+                "scheduled_at",
+                "started_at",
+                "completed_at",
+                "next_run_at",
+                "paused_reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["campaigns", "has_more", "next_cursor"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_start_campaign",
+      "title": "Start a campaign",
+      "description": "Start a draft or scheduled campaign. An instant campaign starts sending to every eligible contact in its group, is refused with insufficient_credits when the balance does not cover them, and spends real SendKuy credit. A scheduled or recurring campaign waits for its time. If a person is in the conversation, tell them the campaign name and total_contacts before you start it. Pause or cancel it with sendkuy_control_campaign.",
+      "scopes": ["campaigns:write"],
+      "annotations": {
+        "title": "Start a campaign",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The campaign id, cmp_..."
+          }
+        },
+        "required": ["id"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "channels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "group_id": {
+                "type": ["string", "null"]
+              },
+              "total_contacts": {
+                "type": "number"
+              },
+              "processed_contacts": {
+                "type": "number"
+              },
+              "scheduled_at": {
+                "type": ["string", "null"]
+              },
+              "started_at": {
+                "type": ["string", "null"]
+              },
+              "completed_at": {
+                "type": ["string", "null"]
+              },
+              "next_run_at": {
+                "type": ["string", "null"]
+              },
+              "paused_reason": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status",
+              "type",
+              "channels",
+              "group_id",
+              "total_contacts",
+              "processed_contacts",
+              "scheduled_at",
+              "started_at",
+              "completed_at",
+              "next_run_at",
+              "paused_reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["campaign"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_get_campaign",
+      "title": "Get campaign progress",
+      "description": "Read a campaign: status, progress (processed_contacts of total_contacts), why it is paused, and delivery stats (sent, delivered, failed, opened, replied, unsubscribed) overall and per channel.",
+      "scopes": ["campaigns:read"],
+      "annotations": {
+        "title": "Get campaign progress",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The campaign id, cmp_..."
+          }
+        },
+        "required": ["id"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "channels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "group_id": {
+                "type": ["string", "null"]
+              },
+              "total_contacts": {
+                "type": "number"
+              },
+              "processed_contacts": {
+                "type": "number"
+              },
+              "scheduled_at": {
+                "type": ["string", "null"]
+              },
+              "started_at": {
+                "type": ["string", "null"]
+              },
+              "completed_at": {
+                "type": ["string", "null"]
+              },
+              "next_run_at": {
+                "type": ["string", "null"]
+              },
+              "paused_reason": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status",
+              "type",
+              "channels",
+              "group_id",
+              "total_contacts",
+              "processed_contacts",
+              "scheduled_at",
+              "started_at",
+              "completed_at",
+              "next_run_at",
+              "paused_reason"
+            ],
+            "additionalProperties": false
+          },
+          "stats": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["campaign", "stats"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_control_campaign",
+      "title": "Pause, resume or cancel a campaign",
+      "description": "Pause a running campaign, resume a paused one, or cancel it for good. Pause is the emergency brake when a campaign is going out wrong: messages not yet sent stay unsent until you resume. Cancel cannot be undone.",
+      "scopes": ["campaigns:write"],
+      "annotations": {
+        "title": "Pause, resume or cancel a campaign",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The campaign id, cmp_..."
+          },
+          "action": {
+            "type": "string",
+            "enum": ["pause", "resume", "cancel"]
+          }
+        },
+        "required": ["id", "action"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "channels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "group_id": {
+                "type": ["string", "null"]
+              },
+              "total_contacts": {
+                "type": "number"
+              },
+              "processed_contacts": {
+                "type": "number"
+              },
+              "scheduled_at": {
+                "type": ["string", "null"]
+              },
+              "started_at": {
+                "type": ["string", "null"]
+              },
+              "completed_at": {
+                "type": ["string", "null"]
+              },
+              "next_run_at": {
+                "type": ["string", "null"]
+              },
+              "paused_reason": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status",
+              "type",
+              "channels",
+              "group_id",
+              "total_contacts",
+              "processed_contacts",
+              "scheduled_at",
+              "started_at",
+              "completed_at",
+              "next_run_at",
+              "paused_reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["campaign"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_list_webhook_deliveries",
+      "title": "List webhook deliveries",
+      "description": "Show the webhooks on this account and their latest delivery attempts: the HTTP status your endpoint answered, the error, an excerpt of the response, and when the next retry is due. Use it to answer \"why is my webhook failing?\". Without webhook_id it reads the first five webhooks.",
+      "scopes": ["webhooks:read"],
+      "annotations": {
+        "title": "List webhook deliveries",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "webhook_id": {
+            "description": "A webhook id, wh_... Leave it out to read the first five webhooks.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 10,
+            "description": "Deliveries per webhook, 1 to 100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "webhooks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "events": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "consecutive_failures": {
+                  "type": "number"
+                },
+                "last_failure_at": {
+                  "type": ["string", "null"]
+                },
+                "disabled_at": {
+                  "type": ["string", "null"]
+                },
+                "deliveries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "event": {
+                        "type": "string"
+                      },
+                      "attempt": {
+                        "type": "number"
+                      },
+                      "status_code": {
+                        "type": ["number", "null"]
+                      },
+                      "error": {
+                        "type": ["string", "null"]
+                      },
+                      "response_excerpt": {
+                        "type": ["string", "null"]
+                      },
+                      "delivered_at": {
+                        "type": ["string", "null"]
+                      },
+                      "next_retry_at": {
+                        "type": ["string", "null"]
+                      },
+                      "created_at": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "event",
+                      "attempt",
+                      "status_code",
+                      "error",
+                      "response_excerpt",
+                      "delivered_at",
+                      "next_retry_at",
+                      "created_at"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "url",
+                "status",
+                "events",
+                "consecutive_failures",
+                "last_failure_at",
+                "disabled_at",
+                "deliveries"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["webhooks"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_list_conversations",
+      "title": "List inbox conversations",
+      "description": "List conversations in the SendKuy inbox, most recent first, with how many messages each has unread. Use it to find customers who wrote in and still wait for an answer, then read one with sendkuy_get_conversation. Reading does not mark anything as read.",
+      "scopes": ["inbox:read"],
+      "annotations": {
+        "title": "List inbox conversations",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "limit": {
+            "default": 20,
+            "description": "How many to return, 1 to 100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "description": "next_cursor from the previous page, to read the next one.",
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "conversations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "channel": {
+                  "type": ["string", "null"]
+                },
+                "status": {
+                  "type": ["string", "null"]
+                },
+                "address": {
+                  "type": ["string", "null"]
+                },
+                "contact_id": {
+                  "type": ["string", "null"]
+                },
+                "unread_count": {
+                  "type": "number"
+                },
+                "last_message_at": {
+                  "type": ["string", "null"]
+                }
+              },
+              "required": [
+                "id",
+                "channel",
+                "status",
+                "address",
+                "contact_id",
+                "unread_count",
+                "last_message_at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["conversations", "has_more", "next_cursor"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_get_conversation",
+      "title": "Read a conversation",
+      "description": "Read one inbox conversation: who it is with, on which channel, and its latest messages. Pass next_cursor to read older messages. Reading does not mark the conversation as read.",
+      "scopes": ["inbox:read"],
+      "annotations": {
+        "title": "Read a conversation",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The conversation id, cnv_..."
+          },
+          "limit": {
+            "default": 20,
+            "description": "How many to return, 1 to 100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "description": "next_cursor from the previous page, to read the next one.",
+            "type": "string"
+          }
+        },
+        "required": ["id"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "channel": {
+                "type": ["string", "null"]
+              },
+              "status": {
+                "type": ["string", "null"]
+              },
+              "address": {
+                "type": ["string", "null"]
+              },
+              "contact_id": {
+                "type": ["string", "null"]
+              },
+              "unread_count": {
+                "type": "number"
+              },
+              "last_message_at": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": [
+              "id",
+              "channel",
+              "status",
+              "address",
+              "contact_id",
+              "unread_count",
+              "last_message_at"
+            ],
+            "additionalProperties": false
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": ["string", "null"]
+                },
+                "created_at": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "body", "created_at"],
+              "additionalProperties": false
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["conversation", "messages", "has_more", "next_cursor"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_reply_conversation",
+      "title": "Reply in a conversation",
+      "description": "Send a reply in an inbox conversation. It goes out on the conversation’s own channel and number, the same way a reply from the SendKuy inbox does, and it is charged like any other message. Read the conversation first so the reply answers what the customer asked. Pass dedupe_key so a retried step does not reply twice.",
+      "scopes": ["inbox:write"],
+      "annotations": {
+        "title": "Reply in a conversation",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The conversation id, cnv_..."
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The reply text."
+          },
+          "dedupe_key": {
+            "description": "A key derived from the event this call reports, such as \"order-1234-shipped\" or \"daily-revenue-2026-10-29\". Calling again with the same key and the same input returns the first answer instead of sending twice. The same key with different input is refused with idempotency_key_reused, so keep changing values such as the time out of a deduplicated message. A refusal (for example insufficient_credits or a bad number) is remembered under the key too: after fixing it, retry with a new key. Keys are remembered for about 24 hours.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": ["id", "body"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "body": {
+                "type": ["string", "null"]
+              },
+              "created_at": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "body", "created_at"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["message"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_create_contact",
+      "title": "Save a contact",
+      "description": "Save a new contact with at least one of whatsapp, sms or email. When a contact with the same number or email already exists, on_existing decides what happens: update overwrites its fields, fill_empty only fills fields that are empty, skip leaves it as it is. Pass dedupe_key so a retried step does not save twice.",
+      "scopes": ["contacts:write"],
+      "annotations": {
+        "title": "Save a contact",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "whatsapp": {
+            "description": "WhatsApp number, E.164 with the leading +.",
+            "type": "string"
+          },
+          "sms": {
+            "description": "SMS number, E.164 with the leading +.",
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "external_id": {
+            "description": "The id your own system gives this customer, to find the contact again later.",
+            "type": "string",
+            "maxLength": 191
+          },
+          "group_ids": {
+            "description": "Group ids (grp_...) the contact should belong to.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "attributes": {
+            "description": "Custom fields, keyed by the attribute keys defined in SendKuy.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "on_existing": {
+            "description": "What to do when the contact already exists.",
+            "type": "string",
+            "enum": ["update", "fill_empty", "skip"]
+          },
+          "dedupe_key": {
+            "description": "A key derived from the event this call reports, such as \"order-1234-shipped\" or \"daily-revenue-2026-10-29\". Calling again with the same key and the same input returns the first answer instead of sending twice. The same key with different input is refused with idempotency_key_reused, so keep changing values such as the time out of a deduplicated message. A refusal (for example insufficient_credits or a bad number) is remembered under the key too: after fixing it, retry with a new key. Keys are remembered for about 24 hours.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "contact": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "external_id": {
+                "type": ["string", "null"]
+              },
+              "first_name": {
+                "type": ["string", "null"]
+              },
+              "last_name": {
+                "type": ["string", "null"]
+              },
+              "whatsapp": {
+                "type": ["string", "null"]
+              },
+              "sms": {
+                "type": ["string", "null"]
+              },
+              "email": {
+                "type": ["string", "null"]
+              },
+              "group_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "status": {
+                "type": "string"
+              },
+              "attributes": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "id",
+              "external_id",
+              "first_name",
+              "last_name",
+              "whatsapp",
+              "sms",
+              "email",
+              "group_ids",
+              "status",
+              "attributes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["contact"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_update_contact",
+      "title": "Update a contact",
+      "description": "Change fields of a saved contact. Only the fields you pass change. group_ids replaces the contact's groups; to add a contact to one group without touching the others, use sendkuy_add_to_group. Find the contact id (con_...) with sendkuy_find_contacts first.",
+      "scopes": ["contacts:write"],
+      "annotations": {
+        "title": "Update a contact",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The contact id, con_..."
+          },
+          "first_name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "whatsapp": {
+            "description": "WhatsApp number, E.164 with the leading +.",
+            "type": "string"
+          },
+          "sms": {
+            "description": "SMS number, E.164 with the leading +.",
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "external_id": {
+            "description": "The id your own system gives this customer, to find the contact again later.",
+            "type": "string",
+            "maxLength": 191
+          },
+          "group_ids": {
+            "description": "Group ids (grp_...) the contact should belong to.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "attributes": {
+            "description": "Custom fields, keyed by the attribute keys defined in SendKuy.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "inactive"]
+          },
+          "dedupe_key": {
+            "description": "A key derived from the event this call reports, such as \"order-1234-shipped\" or \"daily-revenue-2026-10-29\". Calling again with the same key and the same input returns the first answer instead of sending twice. The same key with different input is refused with idempotency_key_reused, so keep changing values such as the time out of a deduplicated message. A refusal (for example insufficient_credits or a bad number) is remembered under the key too: after fixing it, retry with a new key. Keys are remembered for about 24 hours.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": ["id"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "contact": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "external_id": {
+                "type": ["string", "null"]
+              },
+              "first_name": {
+                "type": ["string", "null"]
+              },
+              "last_name": {
+                "type": ["string", "null"]
+              },
+              "whatsapp": {
+                "type": ["string", "null"]
+              },
+              "sms": {
+                "type": ["string", "null"]
+              },
+              "email": {
+                "type": ["string", "null"]
+              },
+              "group_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "status": {
+                "type": "string"
+              },
+              "attributes": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "id",
+              "external_id",
+              "first_name",
+              "last_name",
+              "whatsapp",
+              "sms",
+              "email",
+              "group_ids",
+              "status",
+              "attributes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["contact"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_create_group",
+      "title": "Create a contact group",
+      "description": "Create an empty contact group, such as \"VIP customers\" or \"Resellers\". Add contacts to it with sendkuy_add_to_group, then send to everyone in it by putting its grp_ id in the to field of sendkuy_send_message. Check sendkuy_list_groups first so you do not create a duplicate.",
+      "scopes": ["groups:write"],
+      "annotations": {
+        "title": "Create a contact group",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "dedupe_key": {
+            "description": "A key derived from the event this call reports, such as \"order-1234-shipped\" or \"daily-revenue-2026-10-29\". Calling again with the same key and the same input returns the first answer instead of sending twice. The same key with different input is refused with idempotency_key_reused, so keep changing values such as the time out of a deduplicated message. A refusal (for example insufficient_credits or a bad number) is remembered under the key too: after fixing it, retry with a new key. Keys are remembered for about 24 hours.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": ["name"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "contact_count": {
+                "type": "number"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name", "contact_count", "status"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["group"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendkuy_add_to_group",
+      "title": "Add contacts to a group",
+      "description": "Add saved contacts to a group by their contact ids (con_...). It does not create contacts: save new people with sendkuy_create_contact first. Contacts already in the group stay as they are, so calling it twice is harmless.",
+      "scopes": ["groups:write"],
+      "annotations": {
+        "title": "Add contacts to a group",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The group id, grp_..."
+          },
+          "contacts": {
+            "minItems": 1,
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Contact ids, con_..."
+          }
+        },
+        "required": ["id", "contacts"]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "group_id": {
+            "type": "string"
+          },
+          "added": {
+            "type": "number"
+          }
+        },
+        "required": ["group_id", "added"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

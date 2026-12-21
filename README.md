@@ -89,6 +89,13 @@ Claude Desktop can also install `sendkuy-mcp.mcpb` from the [latest release](htt
 | `sendkuy_get_campaign`            | Progress and delivery stats                                       | `campaigns:read`      |
 | `sendkuy_control_campaign`        | Pause, resume or cancel                                           | `campaigns:write`     |
 | `sendkuy_list_webhook_deliveries` | Webhooks and their latest delivery attempts                       | `webhooks:read`       |
+| `sendkuy_list_conversations`      | Inbox conversations and their unread count                        | `inbox:read`          |
+| `sendkuy_get_conversation`        | One conversation and its latest messages                          | `inbox:read`          |
+| `sendkuy_reply_conversation`      | Reply on the conversation's own channel                           | `inbox:write`         |
+| `sendkuy_create_contact`          | Save a contact                                                    | `contacts:write`      |
+| `sendkuy_update_contact`          | Change a contact's fields                                         | `contacts:write`      |
+| `sendkuy_create_group`            | Create a contact group                                            | `groups:write`        |
+| `sendkuy_add_to_group`            | Add saved contacts to a group                                     | `groups:write`        |
 
 Tools that send really send and spend credit. They take an optional `dedupe_key`: an agent that repeats a step with the same key gets the first answer back instead of sending twice.
 

@@ -3,7 +3,7 @@ import type { z } from 'zod/v4';
 
 export interface ToolAnnotations {
   readOnlyHint: boolean;
-  destructiveHint: false;
+  destructiveHint: boolean;
   idempotentHint: boolean;
   openWorldHint: true;
 }
@@ -38,7 +38,7 @@ export const READ_ONLY: ToolAnnotations = {
 
 export const WRITES: ToolAnnotations = {
   readOnlyHint: false,
-  destructiveHint: false,
+  destructiveHint: true,
   idempotentHint: false,
   openWorldHint: true,
 };
