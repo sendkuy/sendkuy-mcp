@@ -39,8 +39,8 @@ describe('sendkuy_get_conversation', () => {
     );
 
     expect(requests.map((request) => `${request.method} ${request.url.pathname}`)).toEqual([
-      'GET /api/v1/conversations/cnv_1',
-      'GET /api/v1/conversations/cnv_1/messages',
+      'GET /v1/conversations/cnv_1',
+      'GET /v1/conversations/cnv_1/messages',
     ]);
     expect(result.conversation).toMatchObject({ id: 'cnv_1', unread_count: 2 });
     expect(result.messages).toEqual([

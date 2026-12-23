@@ -71,7 +71,7 @@ async function record(entry: Case) {
       return {
         request: {
           method: request.method,
-          path: request.url.pathname.replace(/^\/api\/v1/, ''),
+          path: request.url.pathname.replace(/^\/v1/, ''),
           query: Object.fromEntries(request.url.searchParams),
           body: request.body === undefined ? null : JSON.parse(request.body),
           idempotency_key: key !== null && key.startsWith('mcp:') ? key : null,

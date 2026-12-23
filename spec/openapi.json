@@ -16,11 +16,11 @@
   },
   "servers": [
     {
-      "url": "{origin}/api/v1",
+      "url": "{origin}/v1",
       "description": "SendKuy API",
       "variables": {
         "origin": {
-          "default": "https://app.sendkuy.com",
+          "default": "https://api.sendkuy.com",
           "description": "The SendKuy API host. Change it only to reach a proxy or a mock server in tests."
         }
       }

@@ -110,7 +110,7 @@ Tools that send really send and spend credit. They take an optional `dedupe_key`
 | Variable           |                                                                                                                                                                                                                            |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SENDKUY_API_KEY`  | Your API key. Without it, or when the key is invalid or SendKuy can't be reached at start-up, the server still starts and lists its tools, and every call answers with the reason until you fix it and restart the client. |
-| `SENDKUY_BASE_URL` | Only for a proxy or a mock server in tests. Defaults to `https://app.sendkuy.com/api/v1`.                                                                                                                                  |
+| `SENDKUY_BASE_URL` | Only for a proxy or a mock server in tests. Defaults to `https://api.sendkuy.com/v1`.                                                                                                                                      |
 
 ## License
 

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Version 1.x speaks SendKuy API v1.
 
+## [1.1.1] - 2026-12-23
+
+### Changed
+
+- Requests now go to `https://api.sendkuy.com/v1`, the new official address of the API. `https://app.sendkuy.com/api/v1` keeps working. If your firewall only allows `app.sendkuy.com`, allow `api.sendkuy.com` too, or set `SENDKUY_BASE_URL` to `https://app.sendkuy.com/api/v1`.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
